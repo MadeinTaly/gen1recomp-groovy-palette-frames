@@ -1,5 +1,8 @@
 -- The palettes, in the order the COLORS row offers them.
 --
+-- Not named palettes.lua: modkit takes that for a copy of the engine's imported
+-- file of the same name, and refuses to pack.
+--
 --   id      what a save stores: never rename one
 --   label   at most 8 characters, or the OPTIONS row runs off the screen
 --   retro   somebody's real hardware; PACKS splits the list on it

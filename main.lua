@@ -1,6 +1,6 @@
 -- Groovy Palette & Frames: more entries on the COLORS row and more borders.
 --
---   lib/palettes.lua     the palettes: the place to add one
+--   lib/schemes.lua      the palettes: the place to add one
 --   lib/frame_sheet.lua  the borders, as laid out in assets/frames.png
 --   lib/settings.lua     the options
 --   lib/color.lua        bending a colour toward a palette
@@ -24,7 +24,7 @@ return function(mod)
   local color = lib("color")
   local engine = lib("engine")
   local settings = lib("settings")(mod, sheet)
-  local ramps = lib("ramps")(lib("palettes"), settings, color)
+  local ramps = lib("ramps")(lib("schemes"), settings, color)
 
   lib("gen1")(ramps, settings, color, engine)
   lib("gold")(ramps, settings, color, engine)
