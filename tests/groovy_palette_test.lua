@@ -963,8 +963,10 @@ run.release()
 -- child fails. One command still covers both halves.
 
 if not os.getenv("GROOVY_PALETTE_BROWSER_OFF") then
-  local cmd = ("GROOVY_PALETTE_BROWSER_OFF=1 GROOVY_PALETTE_DIR=%q luajit %q")
-    :format(DIR, arg and arg[0] or "mods/groovy_palette/tests/groovy_palette_test.lua")
+  -- the interpreter running this file: luajit need not be on PATH
+  local cmd = ("GROOVY_PALETTE_BROWSER_OFF=1 GROOVY_PALETTE_DIR=%q %q %q")
+    :format(DIR, arg and arg[-1] or "luajit",
+      arg and arg[0] or "mods/groovy_palette/tests/groovy_palette_test.lua")
   local ok = os.execute(cmd .. " >/dev/null 2>&1")
   T.check(ok == true or ok == 0,
     "START MENU off: the second pass passes (re-run with "
