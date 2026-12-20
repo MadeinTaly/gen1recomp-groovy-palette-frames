@@ -576,6 +576,20 @@ do
     T.check(PaletteFX.darkKey() ~= keyA,
       "two palettes bake under different cache keys")
 
+    -- The engine asks for LIT colours when it applies a fade's own shades to
+    -- them. Losing that argument darkens a cave twice, on its modes and ours.
+    for _, mode in ipairs({ "redpp", groovy }) do
+      PaletteFX.setMode(mode)
+      PaletteFX.setDarkWorld(false)
+      local bright = PaletteFX.worldGroupColors(Data, tileset, nil, nil)
+      PaletteFX.setDarkWorld(true)
+      local lit = PaletteFX.worldGroupColors(Data, tileset, nil, nil, true)
+      local dark = PaletteFX.worldGroupColors(Data, tileset, nil, nil)
+      PaletteFX.setDarkWorld(false)
+      T.same(lit, bright, mode .. ": lit colours in a dark cave stay lit")
+      T.check(dark[1][1][1] ~= bright[1][1][1], mode .. ": and unlit ones go dark")
+    end
+
     -- USE ADVANCED = OFF is checked in the second pass below, where the
     -- option can actually be stored off before the mod loads
   end

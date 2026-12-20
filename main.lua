@@ -699,8 +699,8 @@ return function(mod)
   end
   local originalWorld = PaletteFX._groovyPaletteOriginalWorld
 
-  PaletteFX.worldGroupColors = function(data, tileset, mapId, playerCellY)
-    local groups = originalWorld(data, tileset, mapId, playerCellY)
+  PaletteFX.worldGroupColors = function(...)
+    local groups = originalWorld(...)
     local ramp, amount, how = riding()
     if not (groups and ramp) then return groups end
     local out = {}
