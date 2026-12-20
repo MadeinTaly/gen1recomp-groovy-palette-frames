@@ -35,12 +35,6 @@
 -- wraps there, and that section (further down, next to where it happens) is
 -- where the difference is worth reading in full.
 --
--- The palette table lives in this file rather than a data/ module on
--- purpose. modkit runs the validating loader with its cwd at the ENGINE
--- root, so `require("data.palettes")` searches the engine's data directory
--- and not the mod's -- a mod-relative require is not a thing the loader
--- provides. One file has no such question to answer.
---
 -- ------- turning the mod off
 --
 -- A save keeps the mode id. Disable this mod and the id is no longer in
@@ -50,197 +44,22 @@
 -- default either game already had. The player loses the palette, never the
 -- game.
 
--- ------- the palettes
---
--- ------- the one rule
---
--- A Game Boy pixel is one of four SHADES, and the engine feeds a palette to
--- the shade-remap shader lightest-first: index 1 is paper, index 4 is ink.
--- So the four colours must fall in brightness across the row. Get that wrong
--- and the image does not merely look odd -- it reads inside out, because the
--- shading that describes every sprite's form is inverted.
---
--- `tests/` checks this by luminance on every row here, which is why the set
--- can be this large without any of them being eyeballed.
---
--- ------- the second rule: a rung has to earn its place
---
--- Falling in brightness is necessary but not sufficient -- two rungs a
--- fraction of a shade apart in the eye's own response fall in the right
--- order and still read as one flat colour once the shader has desaturated
--- them, which throws away exactly the boundary the four-shade ramp exists to
--- draw. `tests/` computes the WCAG relative-luminance contrast ratio (the
--- formula behind the web's text-contrast rule: each channel gamma-corrected
--- back to linear light before the 0.2126/0.7152/0.0722 weighting, then
--- (L_light + 0.05) / (L_dark + 0.05)) for every ADJACENT pair in a row --
--- 1-2, 2-3, 3-4 -- and requires at least 1.3, a deliberately modest floor:
--- enough that no two neighbouring rungs are visually interchangeable,
--- without forcing every scheme toward the high-contrast extreme CGA and
--- SPECCY already sit at on their own. The paper/ink pair (1 and 4, what
--- Chrome.printThrough in the Gen 2 port and the box text in Gen 1 both
--- actually draw a glyph over) is held to the web's own AA body-text minimum,
--- 4.5:1 -- every row here clears it by at least double, because a ramp built
--- to satisfy the ordering rule above already spans most of the shade range.
---
--- Labels are capped at 8 characters: the OPTIONS row draws the value beside
--- its label on a 160px screen, and every glyph advances 8 pixels.
-local PALETTES = {
-
-  -- ------- machines that actually looked like this
-
-  { id = "amiga_wb", label = "AMIGA",
-    -- Workbench 1.3, and a lesson in why the luminance test exists. The four
-    -- authentic colours are grey, blue #0055AA, orange #FF8800 and black --
-    -- but in Workbench's own order the orange (luminance 151) sits below the
-    -- blue (73), so laying them out "as the Amiga had them" produces a ramp
-    -- that goes bright, dark, bright, dark and reads inside out.
-    -- Same four colours, ordered by brightness. The grey is lifted from
-    -- #AAAAAA to #D2D2D2: WCAG relative luminance (sRGB-linearised, not the
-    -- flat R+G+B the ordering check above uses) put grey against orange at
-    -- a contrast ratio of 1.03 -- next to unity, i.e. two "different" rungs
-    -- that read as the same brightness once desaturated by the shade
-    -- shader. 1.03 -> 1.58 is what buys the boundary back.
-    colors = { {210,210,210}, {255,136,0}, {0,85,170}, {0,0,0} } },
-
-  { id = "amiga_dp", label = "DPAINT",
-    -- Deluxe Paint's default ramp -- cooler, and the one every Amiga demo
-    -- artist actually stared at.
-    colors = { {221,221,238}, {119,136,187}, {68,68,119}, {17,17,34} } },
-
-  { id = "c64", label = "C64",
-    -- VIC-II: light blue on blue, the boot screen everyone remembers.
-    colors = { {160,160,255}, {108,94,181}, {64,49,141}, {24,16,72} } },
-
-  { id = "spectrum", label = "SPECCY",
-    -- ZX Spectrum's bright primaries: white, cyan, magenta, black.
-    colors = { {255,255,255}, {0,204,204}, {204,0,204}, {0,0,0} } },
-
-  { id = "cga", label = "CGA",
-    -- Palette 1 high intensity: white, cyan, magenta, black. The cyan is
-    -- deepened from #55FFFF (WCAG contrast 1.23 against white, the same
-    -- near-unity collision AMIGA had) to #3CE6E6, splitting the gap toward
-    -- magenta roughly evenly (1.54 against white, 1.71 against magenta)
-    -- instead of leaving one boundary flat and the other doing all the work.
-    colors = { {255,255,255}, {60,230,230}, {255,85,255}, {0,0,0} } },
-
-  { id = "apple2", label = "APPLE II",
-    colors = { {200,255,200}, {80,220,110}, {30,130,60}, {8,32,16} } },
-
-  { id = "pocket", label = "POCKET",
-    -- Game Boy Pocket: the greys that replaced the pea soup.
-    colors = { {224,224,224}, {160,160,160}, {88,88,88}, {24,24,24} } },
-
-  { id = "gblight", label = "GB LIGHT",
-    -- The backlit Light's indigo-tinted screen.
-    colors = { {0,251,199}, {0,187,155}, {0,107,96}, {0,48,48} } },
-
-  { id = "virtualboy", label = "VBOY",
-    -- Four reds and nothing else, exactly as Nintendo intended and everyone
-    -- regretted. Red is a dark colour to the eye -- pure #FF0000 carries less
-    -- luminance than mid grey -- so a ramp of saturated reds collapses into
-    -- mud. The top rung is lifted toward white-hot to buy the contrast back
-    -- without letting another hue in.
-    colors = { {255,150,130}, {215,45,32}, {120,12,8}, {12,0,0} } },
-
-  { id = "amber", label = "AMBER",
-    -- An amber CRT terminal.
-    colors = { {255,196,64}, {200,140,30}, {120,76,10}, {24,12,0} } },
-
-  { id = "phosphor", label = "PHOSPHR",
-    -- And the green one next to it.
-    colors = { {170,255,170}, {80,200,90}, {30,110,45}, {5,25,10} } },
-
-  { id = "plasma", label = "PLASMA",
-    colors = { {255,230,180}, {255,140,60}, {170,40,90}, {30,10,40} } },
-
-  -- ------- colour ideas
-
-  { id = "rainbow", label = "RAINBOW", motion = "cycle",
-    -- Four shades cannot be a spectrum, so this walks the hue wheel while
-    -- brightness falls: yellow, orange-pink, violet, indigo. It reads as a
-    -- rainbow because the hue moves, not because six colours are present.
-    --
-    -- And since 0.8.0 the hue moves in TIME as well as down the ramp: see
-    -- "the moving palettes" below. These four are what it looks like at
-    -- t=0, and what it is frozen at when MOTION is off -- so the ordering
-    -- and contrast rules the suite enforces are checked against a real
-    -- palette, not against a still of an animation.
-    colors = { {255,241,120}, {255,120,150}, {150,70,200}, {30,20,80} } },
-
-  { id = "acid", label = "ACID", motion = "acid",
-    -- Four rungs let off the leash: every one drifts round the wheel at its
-    -- own speed, so the ramp is never the same twice and no two rungs keep
-    -- a fixed relationship. What it does NOT do is move brightness -- see
-    -- `animate` below for why that is not a stylistic choice.
-    colors = { {236,255,150}, {120,225,140}, {150,60,190}, {35,15,55} } },
-
-  { id = "fuchsia", label = "FUCHSIA",
-    colors = { {255,214,240}, {255,105,190}, {170,30,120}, {40,0,40} } },
-
-  { id = "sunset", label = "SUNSET",
-    colors = { {255,224,168}, {255,140,90}, {170,60,90}, {40,20,60} } },
-
-  { id = "ocean", label = "OCEAN",
-    colors = { {200,245,255}, {80,190,220}, {25,95,150}, {5,20,60} } },
-
-  { id = "forest", label = "FOREST",
-    colors = { {214,240,180}, {130,190,90}, {50,110,60}, {12,35,25} } },
-
-  { id = "lava", label = "LAVA",
-    colors = { {255,240,180}, {255,150,40}, {180,40,20}, {35,8,8} } },
-
-  { id = "ice", label = "ICE",
-    colors = { {240,252,255}, {170,220,245}, {80,130,190}, {20,35,80} } },
-
-  { id = "candy", label = "CANDY",
-    colors = { {255,235,245}, {255,160,200}, {190,90,160}, {60,25,70} } },
-
-  { id = "vapor", label = "VAPOR",
-    -- Vaporwave: the pink-and-cyan pairing, darkened into a usable ramp.
-    -- The cyan rung sat at contrast 1.29 against the lilac paper above it --
-    -- below the 1.3 floor this file holds every adjacent pair to -- so it is
-    -- pulled down toward the magenta below it (1.84 against paper, 1.77
-    -- against magenta) rather than left crowding the top of the ramp.
-    colors = { {245,225,255}, {95,185,205}, {200,80,180}, {45,20,70} } },
-
-  { id = "neon", label = "NEON",
-    colors = { {225,255,90}, {60,230,180}, {200,40,160}, {15,10,35} } },
-
-  { id = "toxic", label = "TOXIC",
-    colors = { {225,255,60}, {130,210,30}, {60,120,25}, {15,30,10} } },
-
-  { id = "sepia", label = "SEPIA",
-    colors = { {240,224,196}, {186,155,116}, {110,84,58}, {32,24,18} } },
-
-  { id = "noir", label = "NOIR",
-    -- High-contrast monochrome: the midtones pushed apart so the shading
-    -- stays legible when everything else is grey.
-    colors = { {245,245,245}, {150,150,155}, {60,60,68}, {0,0,0} } },
-
-  { id = "cherry", label = "CHERRY",
-    colors = { {255,225,225}, {235,90,90}, {150,25,45}, {40,5,15} } },
-
-  { id = "midnight", label = "MIDNITE",
-    colors = { {180,195,235}, {90,110,180}, {40,50,110}, {8,10,30} } },
-
-  { id = "gold", label = "GOLD",
-    colors = { {255,244,200}, {228,190,80}, {150,110,30}, {40,28,8} } },
-
-  { id = "mint", label = "MINT",
-    colors = { {224,255,240}, {130,225,190}, {45,140,120}, {10,45,40} } },
-
-  { id = "grape", label = "GRAPE",
-    colors = { {235,220,255}, {170,130,225}, {95,55,150}, {28,12,50} } },
-}
-
--- The twelve that are somebody's real hardware; the rest are inventions.
-local RETRO = {
-  amiga_wb = true, amiga_dp = true, c64 = true, spectrum = true,
-  cga = true, apple2 = true, pocket = true, gblight = true,
-  virtualboy = true, amber = true, phosphor = true, plasma = true,
-}
-
 return function(mod)
+  -- `require` only finds engine modules, so the mod's own files are read and
+  -- compiled here. A missing or broken one has to stop the load.
+  local function lib(name)
+    local file = "lib/" .. name .. ".lua"
+    local source = mod:read(file)
+    if not source then error(file .. " is missing, reinstall the mod", 0) end
+    return assert(load(source, "@" .. mod.path .. "/" .. file))()
+  end
+
+  local PALETTES = lib("palettes")
+  local sheet = lib("frame_sheet")
+
+  local frameChoices = { { "GAME BOY", "gb" } }
+  for i, frame in ipairs(sheet.frames) do frameChoices[i + 1] = { frame.label, frame.id } end
+
   mod.options:define({
     -- Thirty extra rungs on a ladder cycled one press at a time is a long
     -- walk, so the pack can be narrowed to the half you came for.
@@ -273,17 +92,7 @@ return function(mod)
     -- The border every text box and menu is drawn with. GAME BOY is the
     -- engine's own; the rest are this mod's, drawn in tools/make_frames.py.
     { key = "frame", label = "FRAME", type = "choice", default = "gb",
-      choices = {
-        { "GAME BOY", "gb" },
-        { "THIN", "thin" },
-        { "DOUBLE", "double" },
-        { "TRIPLE", "triple" },
-        { "THICK", "thick" },
-        { "WIDE", "wide" },
-        { "DASH", "dash" },
-        { "BEADS", "beads" },
-        { "TRACK", "track" },
-      } },
+      choices = frameChoices },
   })
 
   local function wanted()
@@ -308,7 +117,7 @@ return function(mod)
   local mine, added, MOTION = {}, {}, {}
   local pick = wanted()
   for _, p in ipairs(PALETTES) do
-    local isRetro = RETRO[p.id] and true or false
+    local isRetro = p.retro or false
     local take = pick == "all"
                  or (pick == "retro" and isRetro)
                  or (pick == "colour" and not isRetro)
@@ -1164,25 +973,20 @@ end
   -- Font.load rebuilds the table from, so the choice survives the reload
   -- that Assets fires when a sheet is touched.
 
-  local FRAME_BASE = 0x200
-  local FRAME_ORDER = { "thin", "double", "triple", "thick",
-                        "wide", "dash", "beads", "track" }
-  local FRAME_SLOTS = { "tl", "h", "tr", "v", "bl", "br" }
-
   mod.content.font:register("groovy_frames", {
     image = mod.assets:path("assets/frames.png"),
-    base = FRAME_BASE,
-    glyphsPerRow = #FRAME_SLOTS,
+    base = sheet.base,
+    glyphsPerRow = #sheet.slots,
   })
 
   local Font = require("src.render.Font")
 
   local function frameCodes(id)
-    for index, name in ipairs(FRAME_ORDER) do
-      if name == id then
+    for index, frame in ipairs(sheet.frames) do
+      if frame.id == id then
         local codes = {}
-        for slot, key in ipairs(FRAME_SLOTS) do
-          codes[key] = FRAME_BASE + (index - 1) * #FRAME_SLOTS + (slot - 1)
+        for slot, key in ipairs(sheet.slots) do
+          codes[key] = sheet.base + (index - 1) * #sheet.slots + (slot - 1)
         end
         return codes
       end
@@ -1234,12 +1038,12 @@ end
 
   local function applyGoldFrame(index)
     index = math.floor(tonumber(index) or 1)
-    if index < 1 or index > GOLD_FRAMES + #FRAME_ORDER then index = 1 end
+    if index < 1 or index > GOLD_FRAMES + #sheet.frames then index = 1 end
     if index <= GOLD_FRAMES then
       useCodes(nil)
       Font.setFrame(index)
     else
-      useCodes(frameCodes(FRAME_ORDER[index - GOLD_FRAMES]))
+      useCodes(frameCodes(sheet.frames[index - GOLD_FRAMES].id))
       -- Gold's own sheet is no longer being asked for, but leave the index
       -- somewhere legal: a later uninstall reads it back.
       Font.setFrame(1)
@@ -1274,7 +1078,7 @@ end
       if row.frame and row.step == nil then
         row.step = function(g, delta)
           local options = (g and g.options) or (game and game.options)
-          local total = GOLD_FRAMES + #FRAME_ORDER
+          local total = GOLD_FRAMES + #sheet.frames
           local index = ((options and options.frame or 1) - 1 + delta) % total + 1
           if options then options.frame = index end
           applyGoldFrame(index)
@@ -1287,7 +1091,7 @@ end
   mod.exports.applyFrame = applyFrame
   mod.exports.frameCodes = frameCodes
   mod.exports.applyGoldFrame = applyGoldFrame
-  mod.exports.goldFrameCount = GOLD_FRAMES + #FRAME_ORDER
+  mod.exports.goldFrameCount = GOLD_FRAMES + #sheet.frames
 
   -- The page has to be merged and the font loaded before the codes resolve,
   -- so the first apply waits for the game rather than running at load time.
