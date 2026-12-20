@@ -86,7 +86,7 @@ T.eq(#run.errors, 0, "loads clean (" .. tostring(run.errors[1]) .. ")")
 local exports = run.loader.exports.groovy_palette
 T.check(type(exports.palettes) == "function", "the palette list is exported")
 local list = exports.palettes()
-T.check(#list >= 25, ("ships %d palettes (asked for 25+)"):format(#list))
+T.check(#list >= 25, ("ships %d palettes"):format(#list))
 
 -- ------- every palette must be a legal Game Boy ramp
 
@@ -1010,7 +1010,7 @@ end
 
 -- ------- START MENU = off puts it back exactly as it was
 --
--- Half the request was the switch, and an option nothing asserts is an
+-- The switch needs its own check: an option nothing asserts is an
 -- option that can quietly stop working.
 --
 -- This needs a SECOND process, not a second loadMod. The loader's Builtins
