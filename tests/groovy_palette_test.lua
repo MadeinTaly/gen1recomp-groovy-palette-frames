@@ -806,7 +806,7 @@ end
 -- The rule at risk is the one the whole file is built on. Holding HSV's
 -- "value" fixed would NOT have kept it: value is the largest channel, and a
 -- blue at value 1.0 is darker to the eye than a yellow at 0.8, so four rungs
--- rotating at constant value cross over somewhere in the turn. main.lua
+-- rotating at constant value cross over somewhere in the turn. lib/ramps.lua
 -- moves them at constant LUMINANCE instead, and this is what proves it.
 do
   local moving = {}
@@ -961,6 +961,52 @@ end
 
 PaletteFX.mode = before
 run.release()
+
+-- ------- the mod's own files
+--
+-- `require` resolves against the engine, never against the mod: one for a file
+-- of ours would leave the mod dead in the game. So every file goes
+-- through mod:read, and one that is missing or broken must stop the load.
+-- Last, because each partial load leaves its wrappers on the engine's modules.
+do
+  local function slurp(path)
+    local f = assert(io.open(DIR .. "/" .. path, "rb"))
+    local text = f:read("*a")
+    f:close()
+    return text
+  end
+
+  local files = { "main.lua" }
+  local ls = assert(io.popen(("ls %q"):format(DIR .. "/lib")))
+  for name in ls:lines() do files[#files + 1] = "lib/" .. name end
+  ls:close()
+  T.check(#files > 1, "lib/ has files in it")
+
+  local entry = slurp("main.lua")
+  for _, file in ipairs(files) do
+    for name in slurp(file):gmatch("require%s*%(?%s*[\"']([^\"']+)") do
+      T.check(name:match("^src%."), ("%s requires only engine modules (%s)"):format(file, name))
+    end
+    local lib = file:match("^lib/(.+)%.lua$")
+    if lib then
+      T.check(entry:find(('lib("%s")'):format(lib), 1, true), file .. " is loaded by main.lua")
+      -- the entry on its own, with a loader that cannot serve this one file
+      for _, broken in ipairs({ false, "return (" }) do
+        local stub = setmetatable({}, { __index = function() return function() end end })
+        local content = setmetatable({}, { __index = function() return stub end })
+        local ok, err = pcall(assert(loadfile(DIR .. "/main.lua"))(), {
+          path = DIR, exports = {}, options = stub, hooks = stub, events = stub,
+          assets = stub, content = content,
+          read = function(_, path)
+            if path == file then return broken or nil end
+            return slurp(path)
+          end })
+        T.check(not ok and tostring(err):find(file, 1, true),
+          ("%s %s stops the load and is named"):format(file, broken and "broken" or "missing"))
+      end
+    end
+  end
+end
 
 -- ------- START MENU = off puts it back exactly as it was
 --
