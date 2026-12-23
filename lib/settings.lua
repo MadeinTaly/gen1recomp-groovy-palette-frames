@@ -22,6 +22,7 @@ return function(mod, sheet)
       } },
     -- also the accessibility answer to a screen that cycles hue continuously
     { key = "motion", label = "MOTION", type = "toggle", default = true },
+    { key = "shuffle", label = "SHUFFLE", type = "toggle", default = false },
     { key = "frame", label = "FRAME", type = "choice", default = "gb",
       choices = frames },
   })
@@ -38,6 +39,7 @@ return function(mod, sheet)
     browser = function() return read("browser", true) ~= false end,
     advanced = function() return read("advanced", "tint") end,
     motion = function() return read("motion", true) ~= false end,
+    shuffle = function() return read("shuffle", false) == true end,
     frame = function() return read("frame", "gb") end,
   }
 end

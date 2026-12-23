@@ -8,6 +8,7 @@
 --   lib/engine.lua       helpers shared by the two backends
 --   lib/gen1.lua         Red/Blue/Yellow: PaletteFX
 --   lib/gold.lua         Gold: GbcPalette, and its text boxes
+--   lib/shuffle.lua      a random palette per launch
 --   lib/browser.lua      the live preview screen
 --   lib/frames.lua       the borders, on both generations
 return function(mod)
@@ -34,6 +35,7 @@ return function(mod)
       rebakeGold(mod.game)
     end
   end)
+  lib("shuffle")(mod, ramps, settings, engine)
   if settings.browser() then lib("browser")(mod, engine) end
   lib("frames")(mod, settings, sheet, engine)
 

@@ -88,11 +88,12 @@ cycles the list.
 | `FRAME` | `GAME BOY` + eight | at once | the border on every text box and menu — see below |
 | `USE ADVANCED` | `TINT` / `FULL` / `OFF` | at once | ride the engine's per-tile colour instead of replacing it — see below |
 | `MOTION` | on / off | at once | cycle RAINBOW's hue and ACID's drift through time; off freezes both at their table colours — the accessibility answer for continuous animation |
+| `SHUFFLE` | on / off | at once | off by default. A random palette from `PACKS` at every launch, without touching the one you saved: switch it off and yours is back. Choosing a palette by hand, or opening the COLORS screen on Red/Blue/Yellow, wins until you restart |
 | `PREVIEW` | on / off | next launch | both ways into the browser above; off removes the START row, the A on COLORS and the screen, and leaves the palettes |
 | `PACKS` | `ALL` / `RETRO` / `COLOUR` | next launch | all thirty-one, the twelve that are somebody's real hardware, or the nineteen invented ones |
 
 The last two are read once, when the mod loads: one builds the COLORS list
-and the other registers a screen and a menu row. The first two are read
+and the other registers a screen and a menu row. The others are read
 every time they are used, so moving them shows immediately — you can watch
 `FRAME` redraw the very menu you are choosing it in.
 

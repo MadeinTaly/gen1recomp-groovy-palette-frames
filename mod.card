@@ -11,6 +11,7 @@ return {
       "USE ADVANCED, which rides the engine's own per-tile colorization instead of replacing it: on Red/Blue/Yellow a palette recolours the eighteen-plus colours the pokered-gbc pack puts on screen rather than flattening them to four; on Gold, the same option rides GbcPalette.resolve, the seam every one of Gold's own colours already passes through, recolouring its BG groups, OBJ groups, mon and trainer pics, HP/EXP bars and menu chrome instead of collapsing them to four shared shades",
       "A on the engine's own OPTION -> COLORS row (or Gold's OPTION -> COLOR row) lifts the menu off the game and previews the palette on it, name only, left/right to walk the list -- attached through ui.options.rows as an activate on the row the engine owns, so the row still steps exactly as before",
       "START -> PALETTE, the same browser mid-game on both generations: the screen is not opaque, so colorisation recolours the actual frame rather than a swatch",
+      "SHUFFLE (off by default): a random palette at every launch, leaving the saved one alone",
       "PREVIEW, which removes both ways into that browser and leaves the palettes",
       "PACKS, narrowing them to the twelve hardware ones or the eighteen invented ones",
     },

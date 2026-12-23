@@ -97,12 +97,32 @@ function M.recolor(c, ramp, amount, collapse)
     sv + (tv - sv) * amount)
 end
 
+-- The last answer per source palette: this runs per sprite and per zone every
+-- frame, and the engine's own caches are keyed by the table it is handed.
+local remembered = setmetatable({}, { __mode = "k" })
+
+local function unchanged(source, colors)
+  if #source ~= #colors * 3 then return false end
+  for i, c in ipairs(colors) do
+    local k = i * 3
+    if source[k - 2] ~= c[1] or source[k - 1] ~= c[2] or source[k] ~= c[3] then return false end
+  end
+  return true
+end
+
 -- `how` is the USE ADVANCED setting, "tint" or "full"
 function M.recolorAll(colors, ramp, how)
-  local out = {}
+  local hit = remembered[colors]
+  if hit and hit.ramp == ramp and hit.how == how and unchanged(hit.source, colors) then
+    return hit.out
+  end
+  local out, source = {}, {}
   for i, c in ipairs(colors) do
     out[i] = M.recolor(c, ramp, M.BLEND[how] or M.BLEND.tint, how == "full")
+    local k = i * 3
+    source[k - 2], source[k - 1], source[k] = c[1], c[2], c[3]
   end
+  remembered[colors] = { ramp = ramp, how = how, source = source, out = out }
   return out
 end
 

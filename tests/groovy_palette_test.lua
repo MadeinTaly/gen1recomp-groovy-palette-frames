@@ -564,6 +564,24 @@ do
   SpriteRenderer.invalidate, loader.game = realInvalidate, realGame
 end
 
+-- A standing screen asks for the same colours every frame: it must get the same
+-- table back, and a new one as soon as the palette or the source moves.
+do
+  local source = { { 200, 220, 90 }, { 120, 160, 60 }, { 60, 80, 120 }, { 8, 8, 8 } }
+  GbcPalette.setMode(sample.id)
+  local first = GbcPalette.resolve(source)
+  T.check(GbcPalette.resolve(source) == first, "an unchanged palette is not rebuilt per frame")
+  GbcPalette.setMode(list[2].id)
+  local other = GbcPalette.resolve(source)
+  T.check(other ~= first and other[2][1] ~= first[2][1], "another palette is not served the first one's")
+  GbcPalette.setMode(sample.id)
+  source[1][1] = 20
+  local edited = GbcPalette.resolve(source)
+  T.check(edited[1][1] ~= first[1][1] or edited[1][2] ~= first[1][2]
+    or edited[1][3] ~= first[1][3], "nor is a source edited in place")
+  GbcPalette.setMode("gbc")
+end
+
 -- the label box must fit the 160px screen, in the worst case
 local Font = require("src.render.Font"); Font.load(Data)
 local realDraw, realBox = Font.draw, Font.drawBox
@@ -1026,6 +1044,72 @@ do
   T.check(gen1Row.step == nil, "and Gen 1 is left entirely alone")
 
   exports.applyGoldFrame(1)
+end
+
+-- ------- SHUFFLE: a random palette on screen, the saved one left alone
+do
+  local loader = run.loader
+  loader.modOptions = loader.modOptions or {}
+  loader.modOptions.groovy_palette = loader.modOptions.groovy_palette or {}
+  local function shuffle(on)
+    loader.modOptions.groovy_palette.shuffle = on
+    loader.events:emit("mod.options_changed",
+      { mod = "groovy_palette", key = "shuffle", value = on })
+  end
+
+  -- a fixed draw: the fifth palette, out of all of them
+  local realLove, asked = love, nil
+  love = setmetatable({ math = { random = function(n) asked = n; return 5 end } },
+    { __index = realLove })
+  local pick = list[5].id
+
+  for _, case in ipairs({ { PaletteFX, "colors", "Gen 1" }, { GbcPalette, "color", "Gold" } }) do
+    local module, key, name = case[1], case[2], case[3]
+    local options = { [key] = "classic", palette = "" }
+
+    module.applyOptions(options)
+    T.eq(module.mode, "classic", name .. ": SHUFFLE is off by default")
+
+    shuffle(true)
+    T.eq(module.mode, pick, name .. ": SHUFFLE puts the drawn palette on screen")
+    T.eq(options[key], "classic", name .. ": and leaves the saved one alone")
+    module.applyOptions(options)
+    T.eq(module.mode, pick, name .. ": CONTINUE keeps the same draw")
+
+    shuffle(false)
+    T.eq(module.mode, "classic", name .. ": off brings the saved palette back")
+
+    shuffle(true)
+    module.setMode("classic")
+    module.applyOptions(options)
+    T.eq(module.mode, "classic", name .. ": a manual choice wins, even the saved palette")
+    shuffle(false)
+
+    -- a custom ramp is painted over any mode
+    shuffle(true)
+    T.eq(module.customRamp, nil, name .. ": no custom ramp hides the draw")
+    module.setCustomRamp(list[1].colors)
+    module.applyOptions(options)
+    T.eq(module.mode, "classic", name .. ": choosing a custom ramp counts as a choice")
+    shuffle(false)
+  end
+  T.eq(asked, #list, "the draw is over every palette on offer")
+
+  local options = { colors = "classic", palette = "" }
+  PaletteFX.applyOptions(options)
+  shuffle(true)
+  local opened
+  Data.screens.PaletteScreen = { new = function() opened = PaletteFX.mode; return {} end }
+  require("src.ui.Screens").push({ data = Data, stack = { push = function() end } }, "PaletteScreen")
+  Data.screens.PaletteScreen = nil
+  T.eq(opened, "classic", "the engine's palette screen opens on the saved palette")
+  PaletteFX.applyOptions(options)
+  T.eq(PaletteFX.mode, "classic", "and the draw does not come back over it")
+
+  shuffle(nil)
+  love = realLove
+  PaletteFX.applyOptions({})
+  GbcPalette.applyOptions({})
 end
 
 PaletteFX.mode = before
