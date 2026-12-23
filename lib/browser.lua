@@ -38,6 +38,9 @@ return function(mod, engine)
 
     local openedMode = backend.mode or "gbc"
     local openedOption = options and options[optionKey]
+    -- the engine's own picker may have left a custom ramp, which hides any mode
+    local openedPalette = options and options.palette
+    local openedRamp = backend.customRamp
 
     local self = { game = game, isOpaque = false, index = 1 }
     for i, id in ipairs(modes) do
@@ -46,14 +49,18 @@ return function(mod, engine)
 
     -- The option is written along with the mode, because parts of the engine
     -- read one and parts the other. Cancelling has to put both back.
-    local function apply(mode, option)
+    local function apply(mode, option, palette, ramp)
       backend.setMode(mode)
-      if game.save and game.save.options then game.save.options[optionKey] = option end
+      backend.setCustomRamp(ramp)
+      if game.save and game.save.options then
+        game.save.options[optionKey] = option
+        game.save.options.palette = palette
+      end
     end
 
     local function walk(delta)
       self.index = (self.index - 1 + delta) % #modes + 1
-      apply(modes[self.index], modes[self.index])
+      apply(modes[self.index], modes[self.index], "", nil)
     end
 
     function self:update()
@@ -65,9 +72,11 @@ return function(mod, engine)
       elseif input:wasPressed("right") or input:wasPressed("down") then
         walk(1)
       elseif input:wasPressed("a") or input:wasPressed("start") then
+        -- or quitting without a SAVE loses the choice
+        if game.writeOptions then pcall(game.writeOptions, game) end
         game.stack:pop()
       elseif input:wasPressed("b") then
-        apply(openedMode, openedOption)
+        apply(openedMode, openedOption, openedPalette, openedRamp)
         game.stack:pop()
       end
     end

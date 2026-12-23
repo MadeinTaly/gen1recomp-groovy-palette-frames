@@ -495,6 +495,38 @@ do
   T.check(gen2Closed, "and closes")
 end
 
+-- A custom palette from the engine's own picker outranks every mode, so the
+-- browser has to lift it to preview anything, and hand it back on B.
+for _, case in ipairs({ { PaletteFX, "colors" }, { GbcPalette, "color", 2 } }) do
+  local backend, key, generation = case[1], case[2], case[3]
+  local ramp = { { 1, 1, 1 }, { 2, 2, 2 }, { 3, 3, 3 }, { 4, 4, 4 } }
+  local held, writes = {}, 0
+  local g = {
+    data = Data,
+    save = { generation = generation, options = { [key] = "gbc", palette = "m:test" } },
+    stack = { pop = function() end },
+    input = { wasPressed = function(_, k) return held[k] end },
+    writeOptions = function() writes = writes + 1 end,
+  }
+  backend.setMode("gbc")
+  backend.setCustomRamp(ramp)
+  local b = factory.new(g)
+  held = { down = true }; b:update()
+  T.check(backend.customRamp == nil, key .. ": previewing lifts the custom palette")
+  T.eq(g.save.options.palette, "", key .. ": and the option that would restore it")
+  held = { b = true }; b:update()
+  T.check(backend.customRamp == ramp, key .. ": B puts the custom palette back")
+  T.eq(g.save.options.palette, "m:test", key .. ": and its option")
+  T.eq(writes, 0, key .. ": a cancelled browse writes nothing")
+
+  b = factory.new(g)
+  held = { down = true }; b:update()
+  held = { a = true }; b:update()
+  T.eq(writes, 1, key .. ": A writes the options file")
+  backend.setCustomRamp(nil)
+  backend.setMode("gbc")
+end
+
 -- the label box must fit the 160px screen, in the worst case
 local Font = require("src.render.Font"); Font.load(Data)
 local realDraw, realBox = Font.draw, Font.drawBox
