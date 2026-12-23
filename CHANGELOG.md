@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.0 -- a palette at random
+
+Checked by the test suite, not yet played through in the game: if something looks
+wrong, open an issue.
+
+Everything from the 0.8.0 betas, now for everybody, and:
+
+- **SHUFFLE**, off by default: a random palette from PACKS at every launch. The
+  one you saved is not touched, and switching SHUFFLE off brings it back. A
+  palette chosen by hand wins until you restart.
+- Changing USE ADVANCED or MOTION recolours what is on screen instead of keeping
+  the old colours.
+- The palette browser previews over a custom palette, gives it back on B, and
+  only saves on A.
+- Palettes are no longer rebuilt on every frame.
+
 ## 0.8.0-beta.2 -- no support link
 
 - The support link is gone from the mod's details and from the README.
