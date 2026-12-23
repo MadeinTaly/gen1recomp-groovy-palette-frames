@@ -2,3 +2,5 @@
 # engine modules, which reads as a private require against the shipped
 # archive (CONTRIBUTING-mods.md "What the PR must contain", 2).
 tests/groovy_palette_test.lua
+# README pictures, not part of the mod.
+docs/cover.png

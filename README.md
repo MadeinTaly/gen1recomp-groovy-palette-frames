@@ -1,5 +1,7 @@
 # gen1recomp-groovy-palette-frames
 
+![Groovy Palette title card: all thirty-one palettes as colour columns, with the eight border frames in front](docs/cover.png)
+
 Thirty-one more entries on the **COLORS** row for
 [Gen1Recomp](https://github.com/bryanthaboi/gen1recomp) — Amiga Workbench,
 the C64 boot screen, a Virtual Boy, an amber terminal, and a pile of colour
