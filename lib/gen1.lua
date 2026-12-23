@@ -88,4 +88,12 @@ return function(ramps, settings, color, engine)
     end
     return originalZones(zones)
   end
+
+  -- setMode only drops the baked colours when the mode moves
+  return function()
+    local mode = PaletteFX.mode
+    if not ramps.owns(mode) then return end
+    PaletteFX.mode = nil
+    PaletteFX.setMode(mode)
+  end
 end

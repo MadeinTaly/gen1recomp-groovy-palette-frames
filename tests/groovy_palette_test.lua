@@ -527,6 +527,43 @@ for _, case in ipairs({ { PaletteFX, "colors" }, { GbcPalette, "color", 2 } }) d
   backend.setMode("gbc")
 end
 
+-- USE ADVANCED and MOTION change colours that are already baked, under a mode
+-- that stays the same: the bakes have to go, on both generations.
+do
+  local SpriteRenderer = require("src.render.SpriteRenderer")
+  local loader = run.loader
+  local realInvalidate, realGame = SpriteRenderer.invalidate, loader.game
+  local sprites, maps = 0, 0
+  SpriteRenderer.invalidate = function() sprites = sprites + 1 end
+  loader.game = { world = { fadeRemapCache = {}, dropBakes = function() maps = maps + 1 end } }
+  local function change(key)
+    sprites, maps = 0, 0
+    loader.events:emit("mod.options_changed", { mod = "groovy_palette", key = key })
+  end
+
+  PaletteFX.setMode(sample.id)
+  change("advanced")
+  T.eq(sprites, 1, "USE ADVANCED drops Gen 1's baked sprites")
+  T.eq(PaletteFX.mode, sample.id, "and keeps the palette")
+  T.eq(maps, 0, "without touching Gold, which is not on one of ours")
+  PaletteFX.setMode("gbc")
+
+  GbcPalette.setMode(sample.id)
+  for _, key in ipairs({ "advanced", "motion" }) do
+    change(key)
+    T.eq(sprites, 1, key .. " drops Gold's baked sprites")
+    T.eq(maps, 1, key .. " drops Gold's baked maps")
+    T.check(loader.game.world.fadeRemapCache == nil, key .. " drops Gold's fade table")
+  end
+  change("frame")
+  T.eq(sprites + maps, 0, "a frame rebakes nothing")
+  GbcPalette.setMode("gbc")
+  change("advanced")
+  T.eq(sprites + maps, 0, "nor does an engine mode")
+
+  SpriteRenderer.invalidate, loader.game = realInvalidate, realGame
+end
+
 -- the label box must fit the 160px screen, in the worst case
 local Font = require("src.render.Font"); Font.load(Data)
 local realDraw, realBox = Font.draw, Font.drawBox

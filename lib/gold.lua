@@ -51,4 +51,15 @@ return function(ramps, settings, color, engine)
     originalDrawBox(tx, ty, tw, th, fill)
     love.graphics.setShader(previous)
   end
+
+  -- Gold keys its bakes by mode alone, so the same mode has to be flushed
+  return function(game)
+    if not ramps.owns(GbcPalette.mode) then return end
+    require("src.render.SpriteRenderer").invalidate()
+    local world = game and game.world
+    if world and world.dropBakes then
+      world.fadeRemapCache = nil
+      world:dropBakes()
+    end
+  end
 end

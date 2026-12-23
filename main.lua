@@ -26,8 +26,14 @@ return function(mod)
   local settings = lib("settings")(mod, sheet)
   local ramps = lib("ramps")(lib("schemes"), settings, color)
 
-  lib("gen1")(ramps, settings, color, engine)
-  lib("gold")(ramps, settings, color, engine)
+  local rebakeGen1 = lib("gen1")(ramps, settings, color, engine)
+  local rebakeGold = lib("gold")(ramps, settings, color, engine)
+  mod.events:on("mod.options_changed", function(ev)
+    if ev and ev.mod == "groovy_palette" and (ev.key == "advanced" or ev.key == "motion") then
+      rebakeGen1()
+      rebakeGold(mod.game)
+    end
+  end)
   if settings.browser() then lib("browser")(mod, engine) end
   lib("frames")(mod, settings, sheet, engine)
 
